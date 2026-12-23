@@ -67,8 +67,22 @@ button {
   cursor: pointer;
 }
 
-button:hover {
+button:hover:not(:disabled) {
   background: #193f99;
+}
+
+button:disabled {
+  opacity: 0.65;
+  cursor: wait;
+}
+
+button[type="button"] {
+  margin-top: 0.75rem;
+}
+
+form [role="alert"] {
+  color: #b42318;
+  font-weight: 500;
 }
 
 :focus-visible {
