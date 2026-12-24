@@ -1,6 +1,5 @@
 import { isMessage } from './api/chat.js'
-
-export const messagesKey = (username) => ['chat', username, 'messages']
+import { hasChannel, messagesKey } from './channelCache.js'
 
 // Сохраняем порядок истории и события, пришедшие после начала GET.
 export function mergeMessages(previous = [], incoming) {
@@ -14,7 +13,7 @@ export function mergeMessages(previous = [], incoming) {
 }
 
 export function addMessage(queryClient, username, message) {
-  if (!isMessage(message)) return
+  if (!isMessage(message) || hasChannel(queryClient, username, message.channelId) === false) return
 
   queryClient.setQueryData(messagesKey(username), (messages = []) => {
     if (messages.some(({ id }) => String(id) === String(message.id))) return

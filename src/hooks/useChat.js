@@ -1,7 +1,8 @@
 import { useCallback, useEffect } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { getChannels, getMessages } from '../api/chat.js'
-import { mergeMessages, messagesKey } from '../messageCache.js'
+import { channelsKey, messagesKey, reconcileChannels } from '../channelCache.js'
+import { mergeMessages } from '../messageCache.js'
 import useChatSocket from './useChatSocket.js'
 import { useAuthStore } from '../stores/authStore.js'
 import { useChatStore } from '../stores/chatStore.js'
@@ -15,16 +16,25 @@ export default function useChat(socket) {
   const disconnected = useChatSocket(socket, username, token)
 
   const channels = useQuery({
-    queryKey: ['chat', username, 'channels'],
+    queryKey: channelsKey(username),
     queryFn: ({ signal }) => getChannels(token, signal),
     enabled,
   })
   const messages = useQuery({
     queryKey: messagesKey(username),
-    queryFn: ({ signal }) => getMessages(token, signal),
-    structuralSharing: mergeMessages,
+    queryFn: async ({ signal, queryKey }) => {
+      const history = await getMessages(token, signal)
+      return mergeMessages(queryClient.getQueryData(queryKey), history)
+    },
     enabled,
   })
+
+  useEffect(() => {
+    if (channels.data && !channels.isFetching && token === useAuthStore.getState().token
+      && channels.data === queryClient.getQueryData(channelsKey(username))) {
+      reconcileChannels(queryClient, username, channels.data)
+    }
+  }, [channels.data, channels.isFetching, messages.data, queryClient, username, token])
 
   const logout = useCallback(() => {
     const auth = useAuthStore.getState()

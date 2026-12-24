@@ -7,6 +7,10 @@ export function isMessage(item) {
     && typeof item.username === 'string' && typeof item.body === 'string'
 }
 
+export function isChannel(item) {
+  return isId(item?.id) && typeof item.name === 'string' && typeof item.removable === 'boolean'
+}
+
 async function request(path, token, options) {
   const response = await fetch(path, {
     ...options,
@@ -31,8 +35,26 @@ async function getList(path, token, signal, isValid) {
 }
 
 export function getChannels(token, signal) {
-  return getList('/api/v1/channels', token, signal, (channel) =>
-    isId(channel?.id) && typeof channel.name === 'string')
+  return getList('/api/v1/channels', token, signal, isChannel)
+}
+
+export async function changeChannel(token, { action, id, name }) {
+  if (navigator.onLine === false) throw new Error('OFFLINE')
+
+  const methods = { create: 'POST', rename: 'PATCH', remove: 'DELETE' }
+  const path = action === 'create' ? '/api/v1/channels' : `/api/v1/channels/${encodeURIComponent(id)}`
+  const options = { method: methods[action], signal: AbortSignal.timeout(12_000) }
+  if (action !== 'remove') {
+    options.headers = { 'Content-Type': 'application/json' }
+    options.body = JSON.stringify({ name })
+  }
+
+  const result = await request(path, token, options)
+  if (!isId(result?.id) || (action !== 'create' && String(result.id) !== String(id))
+    || (action !== 'remove' && !isChannel(result))) {
+    throw new Error('INVALID_CHANNEL_RESPONSE')
+  }
+  return result
 }
 
 export function getMessages(token, signal) {

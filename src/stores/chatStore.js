@@ -2,6 +2,9 @@ import { create } from 'zustand'
 
 export const useChatStore = create((set) => ({
   currentChannelId: null,
+  modal: null,
+  openModal: (action, channelId = null) => set({ modal: { action, channelId } }),
+  closeModal: () => set({ modal: null }),
   drafts: {},
   sendErrors: {},
   setCurrentChannel: (id) => set({ currentChannelId: id }),
@@ -16,5 +19,17 @@ export const useChatStore = create((set) => ({
   setSendError: (id, message) => set((state) => ({
     sendErrors: { ...state.sendErrors, [id]: message },
   })),
-  reset: () => set({ currentChannelId: null, drafts: {}, sendErrors: {} }),
+  forgetChannel: (id) => set((state) => {
+    const drafts = { ...state.drafts }
+    const sendErrors = { ...state.sendErrors }
+    delete drafts[id]
+    delete sendErrors[id]
+    return {
+      drafts,
+      sendErrors,
+      modal: String(state.modal?.channelId) === String(id) ? null : state.modal,
+      currentChannelId: String(state.currentChannelId) === String(id) ? null : state.currentChannelId,
+    }
+  }),
+  reset: () => set({ currentChannelId: null, modal: null, drafts: {}, sendErrors: {} }),
 }))

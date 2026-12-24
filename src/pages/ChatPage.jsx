@@ -1,5 +1,6 @@
-import { useEffect } from 'react'
+import { useEffect, useLayoutEffect, useRef } from 'react'
 import ChannelList from '../components/ChannelList.jsx'
+import ChannelDialog from '../components/ChannelDialog.jsx'
 import MessageForm from '../components/MessageForm.jsx'
 import MessageList from '../components/MessageList.jsx'
 import useChat from '../hooks/useChat.js'
@@ -8,6 +9,9 @@ import { useChatStore } from '../stores/chatStore.js'
 function ChatContent({ channels, messages, username, logout }) {
   const currentId = useChatStore((state) => state.currentChannelId)
   const setCurrentChannel = useChatStore((state) => state.setCurrentChannel)
+  const modal = useChatStore((state) => state.modal)
+  const target = channels.find(({ id }) => id === modal?.channelId)
+  const focusAfterCreate = useRef(null)
 
   const channel = channels.find(({ id }) => id === currentId)
     ?? channels.find(({ name }) => name === 'general')
@@ -15,24 +19,40 @@ function ChatContent({ channels, messages, username, logout }) {
   const activeId = channel?.id ?? null
 
   useEffect(() => {
-    if (activeId !== currentId) setCurrentChannel(activeId)
+    // После создания Zustand может обновиться раньше, чем React получит новый список.
+    if (currentId == null && activeId != null) setCurrentChannel(activeId)
   }, [activeId, currentId, setCurrentChannel])
 
-  if (!channel) return <p className="chat-status">Нет доступных каналов</p>
+  function selectCreatedChannel(id) {
+    focusAfterCreate.current = id
+    setCurrentChannel(id)
+  }
+
+  useLayoutEffect(() => {
+    if (!modal && activeId != null && focusAfterCreate.current === activeId) {
+      document.querySelector('.message-form input')?.focus()
+      focusAfterCreate.current = null
+    }
+  }, [modal, activeId])
 
   const visibleMessages = messages.filter(({ channelId }) => String(channelId) === String(activeId))
 
   return (
     <div className="chat-body">
       <ChannelList channels={channels} activeId={activeId} />
-      <section className="conversation" key={activeId}>
-        <header>
-          <h2># {channel.name}</h2>
-          <span>Сообщений: {visibleMessages.length}</span>
-        </header>
-        <MessageList messages={visibleMessages} username={username} />
-        <MessageForm channelId={activeId} logout={logout} />
-      </section>
+      {channel ? (
+        <section className="conversation" key={activeId}>
+          <header>
+            <h2># {channel.name}</h2>
+            <span>Сообщений: {visibleMessages.length}</span>
+          </header>
+          <MessageList messages={visibleMessages} username={username} />
+          <MessageForm channelId={activeId} logout={logout} />
+        </section>
+      ) : <p className="chat-status">Нет доступных каналов</p>}
+      {modal && (modal.action === 'create' || target?.removable) && (
+        <ChannelDialog modal={modal} channel={target} logout={logout} onCreate={selectCreatedChannel} />
+      )}
     </div>
   )
 }

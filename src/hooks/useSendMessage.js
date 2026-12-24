@@ -1,5 +1,6 @@
 import { useIsMutating, useMutation, useQueryClient } from '@tanstack/react-query'
 import { sendMessage } from '../api/chat.js'
+import { hasChannel } from '../channelCache.js'
 import { addMessage } from '../messageCache.js'
 import { useAuthStore } from '../stores/authStore.js'
 import { useChatStore } from '../stores/chatStore.js'
@@ -32,7 +33,7 @@ export default function useSendMessage(channelId, logout) {
     chat.setSendError(channelId, null)
     try {
       const message = await mutateAsync({ body, username, channelId })
-      if (session !== useAuthStore.getState()) return false
+      if (session !== useAuthStore.getState() || !hasChannel(queryClient, username, channelId)) return false
 
       addMessage(queryClient, username, message)
       chat.clearDraft(channelId)
@@ -40,7 +41,7 @@ export default function useSendMessage(channelId, logout) {
     } catch (error) {
       if (session !== useAuthStore.getState()) return false
       if (error.status === 401) logout()
-      else chat.setSendError(channelId, describeError(error))
+      else if (hasChannel(queryClient, username, channelId)) chat.setSendError(channelId, describeError(error))
       return false
     }
   }
