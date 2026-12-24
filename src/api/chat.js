@@ -11,6 +11,11 @@ export function isChannel(item) {
   return isId(item?.id) && typeof item.name === 'string' && typeof item.removable === 'boolean'
 }
 
+function mutationSignal(signal) {
+  const timeout = AbortSignal.timeout(12_000)
+  return signal ? AbortSignal.any([signal, timeout]) : timeout
+}
+
 async function request(path, token, options) {
   const response = await fetch(path, {
     ...options,
@@ -38,12 +43,12 @@ export function getChannels(token, signal) {
   return getList('/api/v1/channels', token, signal, isChannel)
 }
 
-export async function changeChannel(token, { action, id, name }) {
+export async function changeChannel(token, { action, id, name, signal }) {
   if (navigator.onLine === false) throw new Error('OFFLINE')
 
   const methods = { create: 'POST', rename: 'PATCH', remove: 'DELETE' }
   const path = action === 'create' ? '/api/v1/channels' : `/api/v1/channels/${encodeURIComponent(id)}`
-  const options = { method: methods[action], signal: AbortSignal.timeout(12_000) }
+  const options = { method: methods[action], signal: mutationSignal(signal) }
   if (action !== 'remove') {
     options.headers = { 'Content-Type': 'application/json' }
     options.body = JSON.stringify({ name })
@@ -61,14 +66,14 @@ export function getMessages(token, signal) {
   return getList('/api/v1/messages', token, signal, isMessage)
 }
 
-export async function sendMessage(token, { body, channelId, username }) {
+export async function sendMessage(token, { body, channelId, username, signal }) {
   if (navigator.onLine === false) throw new Error('OFFLINE')
 
   const message = await request('/api/v1/messages', token, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ body, channelId, username }),
-    signal: AbortSignal.timeout(12_000),
+    signal: mutationSignal(signal),
   })
 
   if (!isMessage(message) || String(message.channelId) !== String(channelId)

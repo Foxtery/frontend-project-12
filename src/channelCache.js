@@ -1,6 +1,5 @@
 import { cleanChannel } from './profanity.js'
 import { isChannel } from './api/chat.js'
-import { useChatStore } from './stores/chatStore.js'
 
 export const channelsKey = (username) => ['chat', username, 'channels']
 export const messagesKey = (username) => ['chat', username, 'messages']
@@ -11,9 +10,9 @@ export function hasChannel(client, username, id) {
 }
 
 // После переподключения список может измениться без события removeChannel.
-export function reconcileChannels(client, username, channels) {
+export function reconcileChannels(client, chatStore, username, channels) {
   const ids = new Set(channels.map(({ id }) => String(id)))
-  const chat = useChatStore.getState()
+  const chat = chatStore.getState()
   const localIds = new Set([
     ...Object.keys(chat.drafts), ...Object.keys(chat.sendErrors),
     chat.currentChannelId, chat.modal?.channelId,
@@ -29,7 +28,7 @@ export function reconcileChannels(client, username, channels) {
   })
 }
 
-export function applyChannelChange(client, username, action, channel) {
+export function applyChannelChange(client, chatStore, username, action, channel) {
   if (channel?.id == null || (action !== 'remove' && !isChannel(channel))) return
 
   const key = channelsKey(username)
@@ -51,7 +50,7 @@ export function applyChannelChange(client, username, action, channel) {
     } else if (action === 'remove' && existing) {
       const remaining = channels.filter((item) => item !== existing)
       client.setQueryData(key, remaining)
-      reconcileChannels(client, username, remaining)
+      reconcileChannels(client, chatStore, username, remaining)
     }
   }
   if (fetching || !channels) client.invalidateQueries({ queryKey: key })

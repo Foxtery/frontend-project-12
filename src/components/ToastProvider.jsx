@@ -6,6 +6,7 @@ import { ToastContext } from '../hooks/useToast.js'
 export default function ToastProvider({ socket, children }) {
   const { t } = useTranslation()
   const [store] = useState(createNotificationsStore)
+  const portalRef = useRef(null)
   const disconnected = useRef(false)
 
   const notify = useCallback((key, error) => {
@@ -54,13 +55,13 @@ export default function ToastProvider({ socket, children }) {
   }, [notify, socket, store])
 
   return (
-    <ToastContext.Provider value={notify}>
+    <ToastContext.Provider value={{ notify, portalRef }}>
       <Notifications
         store={store}
         position="top-right"
         autoClose={4000}
         limit={3}
-        portalProps={{ id: 'toast-portal', reuseTargetNode: false }}
+        portalProps={{ ref: portalRef, reuseTargetNode: false }}
       />
       {children}
     </ToastContext.Provider>

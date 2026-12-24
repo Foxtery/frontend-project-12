@@ -13,6 +13,8 @@ function ChatContent({ channels, messages, username, logout }) {
   const setCurrentChannel = useChatStore((state) => state.setCurrentChannel)
   const modal = useChatStore((state) => state.modal)
   const target = channels.find(({ id }) => id === modal?.channelId)
+  const dialogOpen = Boolean(modal && (modal.action === 'create' || target?.removable))
+  const conversation = useRef(null)
   const focusAfterCreate = useRef(null)
 
   const channel = channels.find(({ id }) => id === currentId)
@@ -32,7 +34,7 @@ function ChatContent({ channels, messages, username, logout }) {
 
   useLayoutEffect(() => {
     if (!modal && activeId != null && focusAfterCreate.current === activeId) {
-      document.querySelector('.message-form input')?.focus()
+      conversation.current?.querySelector('.message-form input')?.focus()
       focusAfterCreate.current = null
     }
   }, [modal, activeId])
@@ -43,7 +45,13 @@ function ChatContent({ channels, messages, username, logout }) {
     <div className="chat-body">
       <ChannelList channels={channels} activeId={activeId} />
       {channel ? (
-        <section className="conversation" key={activeId}>
+        <section
+          ref={conversation}
+          className="conversation"
+          key={activeId}
+          inert={dialogOpen}
+          aria-hidden={dialogOpen}
+        >
           <header>
             <h2>{t('channels.label', { name: channel.name })}</h2>
             <span>{t('messages.total', { total: visibleMessages.length })}</span>
@@ -52,7 +60,7 @@ function ChatContent({ channels, messages, username, logout }) {
           <MessageForm channelId={activeId} logout={logout} />
         </section>
       ) : <p className="chat-status">{t('channels.empty')}</p>}
-      {modal && (modal.action === 'create' || target?.removable) && (
+      {dialogOpen && (
         <ChannelDialog modal={modal} channel={target} logout={logout} onCreate={selectCreatedChannel} />
       )}
     </div>

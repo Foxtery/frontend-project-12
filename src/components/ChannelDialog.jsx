@@ -1,7 +1,8 @@
+import { useStores } from '../stores/context.js'
 import { cleanText } from '../profanity.js'
-import useToast from '../hooks/useToast.js'
+import useToast, { useToastPortal } from '../hooks/useToast.js'
 import { useTranslation } from 'react-i18next'
-import { useLayoutEffect, useRef } from 'react'
+import { useId, useLayoutEffect, useRef } from 'react'
 import { hasLength, useForm } from '@mantine/form'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { changeChannel } from '../api/chat.js'
@@ -22,20 +23,26 @@ const successMessages = {
 const checkLength = hasLength({ min: 3, max: 20 }, 'validation.nameLength')
 
 export default function ChannelDialog({ modal, channel, logout, onCreate }) {
+  const { authStore, chatStore } = useStores()
   const { t } = useTranslation()
   const notify = useToast()
+  const portalRef = useToastPortal()
+  const titleId = useId()
+  const nameId = useId()
+  const errorId = useId()
   const cancelled = useRef(false)
   const { action, channelId } = modal
   const removing = action === 'remove'
   const dialogRef = useRef(null)
   const inputRef = useRef(null)
   const closeModal = useChatStore((state) => state.closeModal)
+  const token = useAuthStore((state) => state.token)
   const username = useAuthStore((state) => state.username)
   const client = useQueryClient()
   const mutationKey = ['chat', username, 'channel', action, channelId]
   const { mutateAsync, isPending } = useMutation({
     mutationKey,
-    mutationFn: (data) => changeChannel(useAuthStore.getState().token, data),
+    mutationFn: (data) => changeChannel(token, data),
     networkMode: 'always',
     retry: false,
     gcTime: 0,
@@ -57,16 +64,16 @@ export default function ChannelDialog({ modal, channel, logout, onCreate }) {
   useLayoutEffect(() => {
     const dialog = dialogRef.current
     // Вне нативного модального окна портал недоступен для кликов.
-    const portal = document.getElementById('toast-portal')
+    const portal = portalRef.current
     if (portal) dialog.append(portal)
     dialog.showModal()
     inputRef.current.focus()
     if (!removing) inputRef.current.select()
     return () => {
-      if (portal) document.body.append(portal)
+      if (portal?.isConnected) document.body.append(portal)
       dialog.close()
     }
-  }, [removing])
+  }, [removing, portalRef])
 
   function cancel() {
     cancelled.current = true
@@ -82,19 +89,20 @@ export default function ChannelDialog({ modal, channel, logout, onCreate }) {
       return
     }
 
-    const session = useAuthStore.getState()
+    const session = authStore.getState()
+    const signal = chatStore.getState().getRequestSignal()
     try {
-      const result = await mutateAsync({ action, id: channelId, name: cleanName })
-      if (session !== useAuthStore.getState()) return
+      const result = await mutateAsync({ action, id: channelId, name: cleanName, signal })
+      if (signal.aborted || session !== authStore.getState()) return
       if (!cancelled.current) notify(successMessages[action])
-      applyChannelChange(client, username, action, result)
-      if (useChatStore.getState().modal !== modal) return
+      applyChannelChange(client, chatStore, username, action, result)
+      if (chatStore.getState().modal !== modal) return
       if (action === 'create' && hasChannel(client, username, result.id)) {
         onCreate(result.id)
       }
       closeModal()
     } catch (error) {
-      if (session !== useAuthStore.getState()) return
+      if (signal.aborted || session !== authStore.getState()) return
       if (error.status === 401) {
         logout()
         return
@@ -112,22 +120,22 @@ export default function ChannelDialog({ modal, channel, logout, onCreate }) {
   }
 
   return (
-    <dialog ref={dialogRef} className="channel-dialog" aria-labelledby="dialog-title" onCancel={cancel}>
-      <h2 id="dialog-title">{t(titles[action])}</h2>
+    <dialog ref={dialogRef} className="channel-dialog" aria-labelledby={titleId} onCancel={cancel}>
+      <h2 id={titleId}>{t(titles[action])}</h2>
       <form onSubmit={handleSubmit}>
         {removing ? <p>{t('channels.confirm')}</p> : (
           <>
-            <label htmlFor="channel-name">{t('channels.name')}</label>
+            <label htmlFor={nameId}>{t('channels.name')}</label>
             <input
               ref={inputRef}
-              id="channel-name"
+              id={nameId}
               name="name"
               readOnly={isPending}
               aria-invalid={Boolean(form.errors.name)}
-              aria-describedby={form.errors.name ? 'name-error' : undefined}
+              aria-describedby={form.errors.name ? errorId : undefined}
               {...form.getInputProps('name', { withError: false })}
             />
-            {form.errors.name && <p role="alert" id="name-error">{t(form.errors.name)}</p>}
+            {form.errors.name && <p role="alert" id={errorId}>{t(form.errors.name)}</p>}
           </>
         )}
         {form.errors.request && <p role="alert">{t(form.errors.request)}</p>}

@@ -1,25 +1,26 @@
+import { useStores } from '../stores/context.js'
 import { useEffect, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
-import { useAuthStore } from '../stores/authStore.js'
 import { applyChannelChange } from '../channelCache.js'
 import { addMessage } from '../messageCache.js'
 
 export default function useChatSocket(socket, username, token) {
+  const { authStore, chatStore } = useStores()
   const queryClient = useQueryClient()
   const [disconnected, setDisconnected] = useState(socket.connected === false)
 
   useEffect(() => {
-    const session = useAuthStore.getState()
+    const session = authStore.getState()
     let needsSync = socket.connected === false
 
     function onMessage(message) {
-      if (session === useAuthStore.getState()) addMessage(queryClient, username, message)
+      if (session === authStore.getState()) addMessage(queryClient, username, message)
     }
 
     function channelHandler(action) {
       return (channel) => {
-        if (session === useAuthStore.getState()) {
-          applyChannelChange(queryClient, username, action, channel)
+        if (session === authStore.getState()) {
+          applyChannelChange(queryClient, chatStore, username, action, channel)
         }
       }
     }
@@ -35,7 +36,7 @@ export default function useChatSocket(socket, username, token) {
 
     function onConnect() {
       setDisconnected(false)
-      if (!needsSync || session !== useAuthStore.getState()) return
+      if (!needsSync || session !== authStore.getState()) return
       needsSync = false
       queryClient.invalidateQueries({ queryKey: ['chat', username] })
     }
@@ -54,7 +55,7 @@ export default function useChatSocket(socket, username, token) {
       socket.off('disconnect', onDisconnect)
       socket.off('connect', onConnect)
     }
-  }, [socket, username, token, queryClient])
+  }, [socket, username, token, queryClient, authStore, chatStore])
 
   return disconnected
 }

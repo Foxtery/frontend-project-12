@@ -1,6 +1,6 @@
 import useToast from '../hooks/useToast.js'
 import { useTranslation } from 'react-i18next'
-import { useEffect, useRef } from 'react'
+import { useEffect, useId, useRef } from 'react'
 import { hasLength, isNotEmpty, matchesField, useForm } from '@mantine/form'
 import { Link, useNavigate } from 'react-router'
 import { requestLogin, requestSignup } from '../api/auth.js'
@@ -25,12 +25,13 @@ const errorMessages = {
 
 function AuthField({ form, name, label, autoComplete }) {
   const { t } = useTranslation()
+  const id = useId()
   const error = form.errors[name]
   return (
     <>
-      <label htmlFor={name}>{label}</label>
+      <label htmlFor={id}>{label}</label>
       <input
-        id={name}
+        id={id}
         name={name}
         type={name === 'username' ? 'text' : 'password'}
         autoComplete={autoComplete}
@@ -38,10 +39,10 @@ function AuthField({ form, name, label, autoComplete }) {
         required
         readOnly={form.submitting}
         aria-invalid={Boolean(error)}
-        aria-describedby={error ? name + '-error' : undefined}
+        aria-describedby={error ? id + '-error' : undefined}
         {...form.getInputProps(name, { withError: false })}
       />
-      {error && <p id={name + '-error'} role="alert">{t(error)}</p>}
+      {error && <p id={id + '-error'} role="alert">{t(error)}</p>}
     </>
   )
 }

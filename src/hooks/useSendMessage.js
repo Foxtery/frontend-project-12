@@ -1,3 +1,4 @@
+import { useStores } from '../stores/context.js'
 import { cleanText } from '../profanity.js'
 import useToast from './useToast.js'
 import { useIsMutating, useMutation, useQueryClient } from '@tanstack/react-query'
@@ -5,7 +6,6 @@ import { sendMessage } from '../api/chat.js'
 import { hasChannel } from '../channelCache.js'
 import { addMessage } from '../messageCache.js'
 import { useAuthStore } from '../stores/authStore.js'
-import { useChatStore } from '../stores/chatStore.js'
 
 function describeError(error) {
   if (error.message === 'OFFLINE') return 'messages.offline'
@@ -14,6 +14,7 @@ function describeError(error) {
 }
 
 export default function useSendMessage(channelId, logout) {
+  const { authStore, chatStore } = useStores()
   const notify = useToast()
   const queryClient = useQueryClient()
   const username = useAuthStore((state) => state.username)
@@ -31,18 +32,19 @@ export default function useSendMessage(channelId, logout) {
   async function send(body) {
     if (!body.trim() || channelId == null || queryClient.isMutating({ mutationKey })) return false
 
-    const session = useAuthStore.getState()
-    const chat = useChatStore.getState()
+    const session = authStore.getState()
+    const chat = chatStore.getState()
+    const signal = chat.getRequestSignal()
     chat.setSendError(channelId, null)
     try {
-      const message = await mutateAsync({ body: cleanText(body), username, channelId })
-      if (session !== useAuthStore.getState() || !hasChannel(queryClient, username, channelId)) return false
+      const message = await mutateAsync({ body: cleanText(body), username, channelId, signal })
+      if (signal.aborted || session !== authStore.getState() || !hasChannel(queryClient, username, channelId)) return false
 
       addMessage(queryClient, username, message)
       chat.clearDraft(channelId)
       return true
     } catch (error) {
-      if (session !== useAuthStore.getState()) return false
+      if (signal.aborted || session !== authStore.getState()) return false
       if (error.status === 401) logout()
       else if (hasChannel(queryClient, username, channelId)) {
         const key = describeError(error)
