@@ -2,10 +2,15 @@ function isId(value) {
   return Number.isInteger(value) || (typeof value === 'string' && value.trim() !== '')
 }
 
-async function getList(path, token, signal, isValid) {
+export function isMessage(item) {
+  return isId(item?.id) && isId(item.channelId)
+    && typeof item.username === 'string' && typeof item.body === 'string'
+}
+
+async function request(path, token, options) {
   const response = await fetch(path, {
-    headers: { Authorization: `Bearer ${token}` },
-    signal,
+    ...options,
+    headers: { ...options.headers, Authorization: `Bearer ${token}` },
   })
 
   if (!response.ok) {
@@ -14,8 +19,12 @@ async function getList(path, token, signal, isValid) {
     throw error
   }
 
-  const data = await response.json()
-  if (!Array.isArray(data) || !data.every((item) => isId(item?.id) && isValid(item))) {
+  return response.json()
+}
+
+async function getList(path, token, signal, isValid) {
+  const data = await request(path, token, { signal })
+  if (!Array.isArray(data) || !data.every(isValid)) {
     throw new Error('Некорректный формат данных чата')
   }
   return data
@@ -23,10 +32,26 @@ async function getList(path, token, signal, isValid) {
 
 export function getChannels(token, signal) {
   return getList('/api/v1/channels', token, signal, (channel) =>
-    typeof channel.name === 'string')
+    isId(channel?.id) && typeof channel.name === 'string')
 }
 
 export function getMessages(token, signal) {
-  return getList('/api/v1/messages', token, signal, (message) =>
-    isId(message.channelId) && typeof message.username === 'string' && typeof message.body === 'string')
+  return getList('/api/v1/messages', token, signal, isMessage)
+}
+
+export async function sendMessage(token, { body, channelId, username }) {
+  if (navigator.onLine === false) throw new Error('OFFLINE')
+
+  const message = await request('/api/v1/messages', token, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ body, channelId, username }),
+    signal: AbortSignal.timeout(12_000),
+  })
+
+  if (!isMessage(message) || String(message.channelId) !== String(channelId)
+    || message.username !== username || message.body !== body) {
+    throw new Error('INVALID_MESSAGE_RESPONSE')
+  }
+  return message
 }

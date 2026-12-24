@@ -229,11 +229,29 @@ button:disabled {
 }
 
 .message-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   border-top: 1px solid #dfe4ed;
 }
 
-.message-form button:disabled {
+.message-form [role="alert"] {
+  grid-column: 1 / -1;
+  color: #b42318;
+}
+
+.message-form input:read-only {
+  background: #f4f6fa;
+}
+
+.message-form input:read-write + button:disabled {
   cursor: not-allowed;
+}
+
+.connection-status {
+  padding: 0.5rem 1rem;
+  text-align: center;
+  color: #79450b;
+  background: #fff5dd;
 }
 
 @media (max-width: 40rem) {

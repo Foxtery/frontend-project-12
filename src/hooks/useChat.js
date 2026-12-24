@@ -1,15 +1,18 @@
 import { useCallback, useEffect } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { getChannels, getMessages } from '../api/chat.js'
+import { mergeMessages, messagesKey } from '../messageCache.js'
+import useChatSocket from './useChatSocket.js'
 import { useAuthStore } from '../stores/authStore.js'
 import { useChatStore } from '../stores/chatStore.js'
 
-export default function useChat() {
+export default function useChat(socket) {
   const queryClient = useQueryClient()
   const token = useAuthStore((state) => state.token)
   const username = useAuthStore((state) => state.username)
   const reset = useChatStore((state) => state.reset)
   const enabled = Boolean(token && username)
+  const disconnected = useChatSocket(socket, username, token)
 
   const channels = useQuery({
     queryKey: ['chat', username, 'channels'],
@@ -17,8 +20,9 @@ export default function useChat() {
     enabled,
   })
   const messages = useQuery({
-    queryKey: ['chat', username, 'messages'],
+    queryKey: messagesKey(username),
     queryFn: ({ signal }) => getMessages(token, signal),
+    structuralSharing: mergeMessages,
     enabled,
   })
 
@@ -29,6 +33,8 @@ export default function useChat() {
     const filter = { queryKey: ['chat', username] }
     queryClient.cancelQueries(filter)
     queryClient.removeQueries(filter)
+    const mutations = queryClient.getMutationCache()
+    mutations.findAll({ mutationKey: ['chat', username] }).forEach((item) => mutations.remove(item))
     reset()
     auth.logout()
   }, [queryClient, reset, token, username])
@@ -45,6 +51,7 @@ export default function useChat() {
 
   return {
     username,
+    disconnected,
     logout,
     channels: channels.data,
     messages: messages.data,

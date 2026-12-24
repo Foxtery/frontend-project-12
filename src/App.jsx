@@ -5,7 +5,7 @@ import LoginPage from './pages/LoginPage.jsx'
 import NotFoundPage from './pages/NotFoundPage.jsx'
 import './App.css'
 
-export default function App() {
+export default function App({ socket }) {
   return (
     <BrowserRouter>
       <Routes>
@@ -13,7 +13,7 @@ export default function App() {
           path="/"
           element={
             <ProtectedRoute>
-              <ChatPage />
+              <ChatPage socket={socket} />
             </ProtectedRoute>
           }
         />
