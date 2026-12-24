@@ -62,14 +62,9 @@ export default function ChatPage({ socket }) {
 
   return (
     <main className="chat">
-      <header>
-        <div className="chat-header">
-          <h1>Hexlet Chat</h1>
-          <span>{username}</span>
-          <button type="button" onClick={logout}>Выйти</button>
-        </div>
+      <div>
         {disconnected && <p className="connection-status" role="status">Соединение потеряно. Переподключение...</p>}
-      </header>
+      </div>
       {isError ? (
         <div className="chat-status" role="alert">
           <p>Не удалось загрузить данные чата</p>

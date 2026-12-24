@@ -12,8 +12,27 @@ body {
 #root {
   display: grid;
   place-items: center;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto 1fr;
+  gap: 1rem;
   min-height: 100dvh;
   padding: 1rem;
+}
+
+#root:has(.chat) {
+  height: 100dvh;
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: 0;
+}
+
+.card form + a {
+  display: inline-block;
+  margin-top: 1rem;
+}
+
+.card input[aria-invalid="true"] {
+  margin-bottom: 0;
+  border-color: #b42318;
 }
 
 .card {
@@ -95,10 +114,11 @@ button:disabled {
   grid-template-rows: auto minmax(0, 1fr);
   width: min(100%, 76rem);
   min-width: 0;
-  height: calc(100dvh - 2rem);
+  height: 100%;
   background: white;
   border: 1px solid #dfe4ed;
-  border-radius: 1rem;
+  border-top: 0;
+  border-radius: 0 0 1rem 1rem;
   overflow: hidden;
 }
 
@@ -118,7 +138,21 @@ button:disabled {
   border-bottom: 1px solid #dfe4ed;
 }
 
-.chat-header h1 {
+.chat-header {
+  width: min(100%, 76rem);
+  background: white;
+  border: 1px solid #dfe4ed;
+  border-radius: 1rem;
+}
+
+#root:has(.chat) .chat-header {
+  border-radius: 1rem 1rem 0 0;
+}
+
+.chat-header a {
+  color: inherit;
+  text-decoration: none;
+  font-weight: 700;
   font-size: 1.375rem;
   white-space: nowrap;
 }
@@ -370,8 +404,12 @@ button:disabled {
     padding: 0;
   }
 
+  #root:has(.chat) .chat-header {
+    border-radius: 0;
+    border-width: 0 0 1px;
+  }
+
   .chat {
-    height: 100dvh;
     border: 0;
     border-radius: 0;
   }
@@ -381,7 +419,7 @@ button:disabled {
     gap: 0.5rem;
   }
 
-  .chat-header h1 {
+  .chat-header a {
     font-size: 1.125rem;
   }
 
