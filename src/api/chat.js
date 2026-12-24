@@ -29,7 +29,7 @@ async function request(path, token, options) {
 async function getList(path, token, signal, isValid) {
   const data = await request(path, token, { signal })
   if (!Array.isArray(data) || !data.every(isValid)) {
-    throw new Error('Некорректный формат данных чата')
+    throw new Error('INVALID_CHAT_RESPONSE')
   }
   return data
 }

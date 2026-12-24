@@ -6,9 +6,9 @@ import { useAuthStore } from '../stores/authStore.js'
 import { useChatStore } from '../stores/chatStore.js'
 
 function describeError(error) {
-  if (error.message === 'OFFLINE') return 'Нет сети. Повторите отправку после подключения.'
-  if (error.status) return 'Не удалось отправить сообщение. Попробуйте ещё раз.'
-  return 'Не удалось подтвердить отправку сообщения. Перед повтором проверьте историю.'
+  if (error.message === 'OFFLINE') return 'messages.offline'
+  if (error.status) return 'messages.sendError'
+  return 'messages.unconfirmed'
 }
 
 export default function useSendMessage(channelId, logout) {

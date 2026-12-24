@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { useEffect, useLayoutEffect, useRef } from 'react'
 import ChannelList from '../components/ChannelList.jsx'
 import ChannelDialog from '../components/ChannelDialog.jsx'
@@ -7,6 +8,7 @@ import useChat from '../hooks/useChat.js'
 import { useChatStore } from '../stores/chatStore.js'
 
 function ChatContent({ channels, messages, username, logout }) {
+  const { t } = useTranslation()
   const currentId = useChatStore((state) => state.currentChannelId)
   const setCurrentChannel = useChatStore((state) => state.setCurrentChannel)
   const modal = useChatStore((state) => state.modal)
@@ -43,13 +45,13 @@ function ChatContent({ channels, messages, username, logout }) {
       {channel ? (
         <section className="conversation" key={activeId}>
           <header>
-            <h2># {channel.name}</h2>
-            <span>Сообщений: {visibleMessages.length}</span>
+            <h2>{t('channels.label', { name: channel.name })}</h2>
+            <span>{t('messages.total', { total: visibleMessages.length })}</span>
           </header>
           <MessageList messages={visibleMessages} username={username} />
           <MessageForm channelId={activeId} logout={logout} />
         </section>
-      ) : <p className="chat-status">Нет доступных каналов</p>}
+      ) : <p className="chat-status">{t('channels.empty')}</p>}
       {modal && (modal.action === 'create' || target?.removable) && (
         <ChannelDialog modal={modal} channel={target} logout={logout} onCreate={selectCreatedChannel} />
       )}
@@ -58,20 +60,21 @@ function ChatContent({ channels, messages, username, logout }) {
 }
 
 export default function ChatPage({ socket }) {
+  const { t } = useTranslation()
   const { username, logout, channels, messages, isLoading, isError, retry, disconnected } = useChat(socket)
 
   return (
     <main className="chat">
       <div>
-        {disconnected && <p className="connection-status" role="status">Соединение потеряно. Переподключение...</p>}
+        {disconnected && <p className="connection-status" role="status">{t('chat.reconnecting')}</p>}
       </div>
       {isError ? (
         <div className="chat-status" role="alert">
-          <p>Не удалось загрузить данные чата</p>
-          <button type="button" onClick={retry}>Повторить</button>
+          <p>{t('chat.loadError')}</p>
+          <button type="button" onClick={retry}>{t('common.retry')}</button>
         </div>
       ) : isLoading ? (
-        <p className="chat-status" role="status">Загрузка...</p>
+        <p className="chat-status" role="status">{t('chat.loading')}</p>
       ) : (
         <ChatContent channels={channels} messages={messages} username={username} logout={logout} />
       )}

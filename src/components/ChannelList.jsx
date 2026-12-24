@@ -1,8 +1,10 @@
+import { useTranslation } from 'react-i18next'
 import { useLayoutEffect, useRef } from 'react'
 import { useChatStore } from '../stores/chatStore.js'
 import ChannelMenu from './ChannelMenu.jsx'
 
 export default function ChannelList({ channels, activeId }) {
+  const { t } = useTranslation()
   const setCurrentChannel = useChatStore((state) => state.setCurrentChannel)
   const openModal = useChatStore((state) => state.openModal)
   const activeRow = useRef(null)
@@ -26,9 +28,9 @@ export default function ChannelList({ channels, activeId }) {
   return (
     <aside className="channels">
       <header>
-        <h2>Каналы</h2>
-        <button type="button" className="add-channel" aria-label="Добавить канал" onClick={() => openModal('create')}>
-          +
+        <h2>{t('channels.title')}</h2>
+        <button type="button" className="add-channel" aria-label={t('channels.create')} onClick={() => openModal('create')}>
+          {t('channels.addIcon')}
         </button>
       </header>
       <ul>
@@ -45,7 +47,7 @@ export default function ChannelList({ channels, activeId }) {
               aria-pressed={id === activeId}
               onClick={() => setCurrentChannel(id)}
             >
-              # {name}
+              {t('channels.label', { name })}
             </button>
             {removable === true && <ChannelMenu channelId={id} />}
           </li>

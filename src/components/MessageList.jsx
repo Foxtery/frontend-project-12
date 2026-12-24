@@ -1,6 +1,8 @@
+import { useTranslation } from 'react-i18next'
 import { useLayoutEffect, useRef } from 'react'
 
 export default function MessageList({ messages, username }) {
+  const { t } = useTranslation()
   const listRef = useRef(null)
   const atBottom = useRef(true)
   const last = messages.at(-1)
@@ -19,11 +21,11 @@ export default function MessageList({ messages, username }) {
   }
 
   if (messages.length === 0) {
-    return <p className="chat-status">Сообщений пока нет</p>
+    return <p className="chat-status">{t('messages.empty')}</p>
   }
 
   return (
-    <ol ref={listRef} onScroll={handleScroll} className="messages" aria-label="Сообщения" tabIndex={0}>
+    <ol ref={listRef} onScroll={handleScroll} className="messages" aria-label={t('messages.title')} tabIndex={0}>
       {messages.map(({ id, username, body }) => (
         <li key={id}>
           <strong>{username}</strong>

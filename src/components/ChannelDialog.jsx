@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { useLayoutEffect, useRef } from 'react'
 import { hasLength, useForm } from '@mantine/form'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
@@ -7,13 +8,14 @@ import { useAuthStore } from '../stores/authStore.js'
 import { useChatStore } from '../stores/chatStore.js'
 
 const titles = {
-  create: 'Добавить канал',
-  rename: 'Переименовать канал',
-  remove: 'Удалить канал',
+  create: 'channels.create',
+  rename: 'channels.renameTitle',
+  remove: 'channels.removeTitle',
 }
-const checkLength = hasLength({ min: 3, max: 20 }, 'От 3 до 20 символов')
+const checkLength = hasLength({ min: 3, max: 20 }, 'validation.nameLength')
 
 export default function ChannelDialog({ modal, channel, logout, onCreate }) {
+  const { t } = useTranslation()
   const { action, channelId } = modal
   const removing = action === 'remove'
   const dialogRef = useRef(null)
@@ -38,7 +40,7 @@ export default function ChannelDialog({ modal, channel, logout, onCreate }) {
         const name = value.trim()
         const channels = client.getQueryData(channelsKey(username))
         const duplicate = channels.some((item) => item.id !== channelId && item.name === name)
-        return checkLength(name) ?? (duplicate ? 'Должно быть уникальным' : null)
+        return checkLength(name) ?? (duplicate ? 'validation.unique' : null)
       },
     },
   })
@@ -76,18 +78,18 @@ export default function ChannelDialog({ modal, channel, logout, onCreate }) {
         return
       }
       form.setFieldError('request', error.message === 'OFFLINE'
-        ? 'Нет сети. Проверьте подключение и повторите попытку.'
-        : 'Не удалось сохранить изменения. Попробуйте ещё раз.')
+        ? 'channels.offline'
+        : 'channels.saveError')
     }
   })
 
   return (
     <dialog ref={dialogRef} className="channel-dialog" aria-labelledby="dialog-title" onCancel={closeModal}>
-      <h2 id="dialog-title">{titles[action]}</h2>
+      <h2 id="dialog-title">{t(titles[action])}</h2>
       <form onSubmit={handleSubmit}>
-        {removing ? <p>Уверены?</p> : (
+        {removing ? <p>{t('channels.confirm')}</p> : (
           <>
-            <label htmlFor="channel-name">Имя канала</label>
+            <label htmlFor="channel-name">{t('channels.name')}</label>
             <input
               ref={inputRef}
               id="channel-name"
@@ -97,19 +99,19 @@ export default function ChannelDialog({ modal, channel, logout, onCreate }) {
               aria-describedby={form.errors.name ? 'name-error' : undefined}
               {...form.getInputProps('name', { withError: false })}
             />
-            {form.errors.name && <p role="alert" id="name-error">{form.errors.name}</p>}
+            {form.errors.name && <p role="alert" id="name-error">{t(form.errors.name)}</p>}
           </>
         )}
-        {form.errors.request && <p role="alert">{form.errors.request}</p>}
+        {form.errors.request && <p role="alert">{t(form.errors.request)}</p>}
         <footer>
-          <button type="button" onClick={closeModal}>Отменить</button>
+          <button type="button" onClick={closeModal}>{t('common.cancel')}</button>
           <button
             ref={removing ? inputRef : null}
             className={removing ? 'danger' : undefined}
             type="submit"
             disabled={isPending}
           >
-            {removing ? 'Удалить' : 'Отправить'}
+            {removing ? t('common.remove') : t('common.send')}
           </button>
         </footer>
       </form>

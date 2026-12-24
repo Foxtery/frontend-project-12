@@ -1,13 +1,14 @@
+import { useTranslation } from 'react-i18next'
 import { useEffect, useRef } from 'react'
 import { hasLength, isNotEmpty, matchesField, useForm } from '@mantine/form'
 import { Link, useNavigate } from 'react-router'
 import { requestLogin, requestSignup } from '../api/auth.js'
 import { useAuthStore } from '../stores/authStore.js'
 
-const required = isNotEmpty('Обязательное поле')
-const usernameLength = hasLength({ min: 3, max: 20 }, 'От 3 до 20 символов')
-const passwordLength = hasLength({ min: 6 }, 'Не менее 6 символов')
-const matchesPassword = matchesField('password', 'Пароли должны совпадать')
+const required = isNotEmpty('validation.required')
+const usernameLength = hasLength({ min: 3, max: 20 }, 'validation.nameLength')
+const passwordLength = hasLength({ min: 6 }, 'validation.passwordLength')
+const matchesPassword = matchesField('password', 'validation.passwordMismatch')
 
 const signupRules = {
   username: (value) => required(value) ?? usernameLength(value),
@@ -16,12 +17,13 @@ const signupRules = {
 }
 
 const errorMessages = {
-  INVALID_CREDENTIALS: 'Неверные имя пользователя или пароль',
-  USERNAME_TAKEN: 'Такой пользователь уже существует',
-  NETWORK_ERROR: 'Ошибка соединения',
+  INVALID_CREDENTIALS: 'auth.invalid',
+  USERNAME_TAKEN: 'auth.taken',
+  NETWORK_ERROR: 'auth.network',
 }
 
 function AuthField({ form, name, label, autoComplete }) {
+  const { t } = useTranslation()
   const error = form.errors[name]
   return (
     <>
@@ -38,12 +40,13 @@ function AuthField({ form, name, label, autoComplete }) {
         aria-describedby={error ? name + '-error' : undefined}
         {...form.getInputProps(name, { withError: false })}
       />
-      {error && <p id={name + '-error'} role="alert">{error}</p>}
+      {error && <p id={name + '-error'} role="alert">{t(error)}</p>}
     </>
   )
 }
 
 export default function AuthPage({ signup = false }) {
+  const { t } = useTranslation()
   const navigate = useNavigate()
   const login = useAuthStore((state) => state.login)
   const pending = useRef(null)
@@ -65,9 +68,9 @@ export default function AuthPage({ signup = false }) {
       navigate('/', { replace: true })
     } catch (error) {
       if (controller.signal.aborted) return
-      const fallback = signup ? 'Не удалось зарегистрироваться' : 'Не удалось выполнить вход'
+      const fallback = signup ? 'auth.signupError' : 'auth.loginError'
       const field = error.message === 'USERNAME_TAKEN' ? 'username' : 'request'
-      form.setFieldError(field, errorMessages[error.message] ?? fallback + '. Попробуйте позже')
+      form.setFieldError(field, errorMessages[error.message] ?? fallback)
     } finally {
       pending.current = null
     }
@@ -80,17 +83,17 @@ export default function AuthPage({ signup = false }) {
 
   return (
     <main className="card">
-      <h1>{signup ? 'Регистрация' : 'Войти'}</h1>
+      <h1>{signup ? t('auth.registration') : t('auth.login')}</h1>
       <form noValidate onSubmit={handleSubmit}>
-        <AuthField form={form} name="username" label={signup ? 'Имя пользователя' : 'Ваш ник'} autoComplete="username" />
-        <AuthField form={form} name="password" label="Пароль" autoComplete={signup ? 'new-password' : 'current-password'} />
+        <AuthField form={form} name="username" label={signup ? t('auth.username') : t('auth.nickname')} autoComplete="username" />
+        <AuthField form={form} name="password" label={t('auth.password')} autoComplete={signup ? 'new-password' : 'current-password'} />
         {signup && (
-          <AuthField form={form} name="confirmation" label="Подтверждение пароля" autoComplete="new-password" />
+          <AuthField form={form} name="confirmation" label={t('auth.confirmation')} autoComplete="new-password" />
         )}
-        {form.errors.request && <p role="alert">{form.errors.request}</p>}
-        <button type="submit" disabled={form.submitting}>{signup ? 'Зарегистрироваться' : 'Войти'}</button>
+        {form.errors.request && <p role="alert">{t(form.errors.request)}</p>}
+        <button type="submit" disabled={form.submitting}>{signup ? t('auth.register') : t('auth.login')}</button>
       </form>
-      {signup ? <Link to="/login">Войти</Link> : <Link to="/signup">Регистрация</Link>}
+      {signup ? <Link to="/login">{t('auth.login')}</Link> : <Link to="/signup">{t('auth.registration')}</Link>}
     </main>
   )
 }
