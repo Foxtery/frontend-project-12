@@ -5,6 +5,7 @@ export default {
     cancel: 'Отменить',
     remove: 'Удалить',
     retry: 'Повторить',
+    closeNotification: 'Закрыть уведомление',
   },
   auth: {
     login: 'Войти',
@@ -40,6 +41,9 @@ export default {
   },
   channels: {
     title: 'Каналы',
+    created: 'Канал создан',
+    renamed: 'Канал переименован',
+    removed: 'Канал удалён',
     empty: 'Нет доступных каналов',
     label: '# {{name}}',
     create: 'Добавить канал',

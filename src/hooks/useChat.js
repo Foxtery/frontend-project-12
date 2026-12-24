@@ -5,12 +5,14 @@ import { channelsKey, messagesKey, reconcileChannels } from '../channelCache.js'
 import { mergeMessages } from '../messageCache.js'
 import useChatSocket from './useChatSocket.js'
 import { useAuthStore } from '../stores/authStore.js'
+import useToast from './useToast.js'
 import useLogout from './useLogout.js'
 
 export default function useChat(socket) {
   const queryClient = useQueryClient()
   const token = useAuthStore((state) => state.token)
   const username = useAuthStore((state) => state.username)
+  const notify = useToast()
   const logout = useLogout()
   const enabled = Boolean(token && username)
   const disconnected = useChatSocket(socket, username, token)
@@ -40,6 +42,13 @@ export default function useChat(socket) {
   useEffect(() => {
     if (unauthorized) logout()
   }, [unauthorized, logout])
+
+  const loadError = channels.error ?? messages.error
+  useEffect(() => {
+    if (loadError && !unauthorized && token === useAuthStore.getState().token) {
+      notify('chat.loadError', loadError)
+    }
+  }, [loadError, unauthorized, token, notify])
 
   function retry() {
     if (channels.isError) channels.refetch()

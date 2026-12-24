@@ -1,3 +1,4 @@
+import useToast from '../hooks/useToast.js'
 import { useTranslation } from 'react-i18next'
 import { useEffect, useRef } from 'react'
 import { hasLength, isNotEmpty, matchesField, useForm } from '@mantine/form'
@@ -47,6 +48,7 @@ function AuthField({ form, name, label, autoComplete }) {
 
 export default function AuthPage({ signup = false }) {
   const { t } = useTranslation()
+  const notify = useToast()
   const navigate = useNavigate()
   const login = useAuthStore((state) => state.login)
   const pending = useRef(null)
@@ -68,6 +70,7 @@ export default function AuthPage({ signup = false }) {
       navigate('/', { replace: true })
     } catch (error) {
       if (controller.signal.aborted) return
+      if (error.message === 'NETWORK_ERROR') notify('auth.network', error)
       const fallback = signup ? 'auth.signupError' : 'auth.loginError'
       const field = error.message === 'USERNAME_TAKEN' ? 'username' : 'request'
       form.setFieldError(field, errorMessages[error.message] ?? fallback)

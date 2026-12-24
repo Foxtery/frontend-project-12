@@ -90,7 +90,7 @@ button {
   cursor: pointer;
 }
 
-button:hover:not(:disabled) {
+button:where(:not(.mantine-CloseButton-root)):hover:not(:disabled) {
   background: #193f99;
 }
 
@@ -286,7 +286,7 @@ button:disabled {
   width: 100%;
 }
 
-.channel-menu .danger, .channel-dialog [role="alert"] {
+.channel-menu .danger, .channel-dialog form [role="alert"] {
   color: #b42318;
 }
 
@@ -304,7 +304,7 @@ button:disabled {
   font-size: 1.25rem;
 }
 
-.channel-dialog input, .channel-dialog [role="alert"] {
+.channel-dialog input, .channel-dialog form [role="alert"] {
   margin-top: 0.5rem;
 }
 
@@ -320,7 +320,7 @@ button:disabled {
   margin-top: 1.5rem;
 }
 
-.channel-dialog button[type="button"] {
+.channel-dialog footer button[type="button"] {
   background: #eaf0ff;
   color: #2453bf;
 }

@@ -1,3 +1,4 @@
+import useToast from './useToast.js'
 import { useIsMutating, useMutation, useQueryClient } from '@tanstack/react-query'
 import { sendMessage } from '../api/chat.js'
 import { hasChannel } from '../channelCache.js'
@@ -12,6 +13,7 @@ function describeError(error) {
 }
 
 export default function useSendMessage(channelId, logout) {
+  const notify = useToast()
   const queryClient = useQueryClient()
   const username = useAuthStore((state) => state.username)
   const token = useAuthStore((state) => state.token)
@@ -41,7 +43,11 @@ export default function useSendMessage(channelId, logout) {
     } catch (error) {
       if (session !== useAuthStore.getState()) return false
       if (error.status === 401) logout()
-      else if (hasChannel(queryClient, username, channelId)) chat.setSendError(channelId, describeError(error))
+      else if (hasChannel(queryClient, username, channelId)) {
+        const key = describeError(error)
+        notify(key, error)
+        chat.setSendError(channelId, key)
+      }
       return false
     }
   }

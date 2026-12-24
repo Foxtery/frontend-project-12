@@ -1,3 +1,4 @@
+import useToast from '../hooks/useToast.js'
 import { useTranslation } from 'react-i18next'
 import { useLayoutEffect, useRef } from 'react'
 import { hasLength, useForm } from '@mantine/form'
@@ -12,10 +13,17 @@ const titles = {
   rename: 'channels.renameTitle',
   remove: 'channels.removeTitle',
 }
+const successMessages = {
+  create: 'channels.created',
+  rename: 'channels.renamed',
+  remove: 'channels.removed',
+}
 const checkLength = hasLength({ min: 3, max: 20 }, 'validation.nameLength')
 
 export default function ChannelDialog({ modal, channel, logout, onCreate }) {
   const { t } = useTranslation()
+  const notify = useToast()
+  const cancelled = useRef(false)
   const { action, channelId } = modal
   const removing = action === 'remove'
   const dialogRef = useRef(null)
@@ -47,13 +55,24 @@ export default function ChannelDialog({ modal, channel, logout, onCreate }) {
 
   useLayoutEffect(() => {
     const dialog = dialogRef.current
+    // Вне нативного модального окна портал недоступен для кликов.
+    const portal = document.getElementById('toast-portal')
+    if (portal) dialog.append(portal)
     dialog.showModal()
     inputRef.current.focus()
     if (!removing) inputRef.current.select()
-    return () => dialog.close()
+    return () => {
+      if (portal) document.body.append(portal)
+      dialog.close()
+    }
   }, [removing])
 
-  const handleSubmit = form.onSubmit(async ({ name }) => {
+  function cancel() {
+    cancelled.current = true
+    closeModal()
+  }
+
+  async function submit({ name }) {
     if (client.isMutating({ mutationKey })) return
     if (action !== 'create' && !channel?.removable) return
     if (action === 'rename' && name.trim() === channel.name) {
@@ -65,6 +84,7 @@ export default function ChannelDialog({ modal, channel, logout, onCreate }) {
     try {
       const result = await mutateAsync({ action, id: channelId, name: name.trim() })
       if (session !== useAuthStore.getState()) return
+      if (!cancelled.current) notify(successMessages[action])
       applyChannelChange(client, username, action, result)
       if (useChatStore.getState().modal !== modal) return
       if (action === 'create' && hasChannel(client, username, result.id)) {
@@ -77,14 +97,20 @@ export default function ChannelDialog({ modal, channel, logout, onCreate }) {
         logout()
         return
       }
+      if (cancelled.current) return
+      notify('channels.saveError', error)
       form.setFieldError('request', error.message === 'OFFLINE'
         ? 'channels.offline'
         : 'channels.saveError')
     }
-  })
+  }
+
+  function handleSubmit(event) {
+    form.onSubmit(submit)(event)
+  }
 
   return (
-    <dialog ref={dialogRef} className="channel-dialog" aria-labelledby="dialog-title" onCancel={closeModal}>
+    <dialog ref={dialogRef} className="channel-dialog" aria-labelledby="dialog-title" onCancel={cancel}>
       <h2 id="dialog-title">{t(titles[action])}</h2>
       <form onSubmit={handleSubmit}>
         {removing ? <p>{t('channels.confirm')}</p> : (
@@ -104,7 +130,7 @@ export default function ChannelDialog({ modal, channel, logout, onCreate }) {
         )}
         {form.errors.request && <p role="alert">{t(form.errors.request)}</p>}
         <footer>
-          <button type="button" onClick={closeModal}>{t('common.cancel')}</button>
+          <button type="button" onClick={cancel}>{t('common.cancel')}</button>
           <button
             ref={removing ? inputRef : null}
             className={removing ? 'danger' : undefined}

@@ -1,3 +1,11 @@
+import '@mantine/core/styles/default-css-variables.css'
+import '@mantine/core/styles/global.css'
+import '@mantine/core/styles/UnstyledButton.css'
+import '@mantine/core/styles/CloseButton.css'
+import '@mantine/core/styles/Notification.css'
+import '@mantine/notifications/styles.css'
+import { MantineProvider } from '@mantine/core'
+import ToastProvider from './components/ToastProvider.jsx'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { createInstance } from 'i18next'
 import { I18nextProvider } from 'react-i18next'
@@ -26,7 +34,11 @@ export default async function init(socket) {
   return (
     <QueryClientProvider client={queryClient}>
       <I18nextProvider i18n={i18n}>
-        <App socket={socket} />
+        <MantineProvider forceColorScheme="light">
+          <ToastProvider socket={socket}>
+            <App socket={socket} />
+          </ToastProvider>
+        </MantineProvider>
       </I18nextProvider>
     </QueryClientProvider>
   )
