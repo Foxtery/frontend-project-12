@@ -1,3 +1,4 @@
+import { cleanChannel } from './profanity.js'
 import { isChannel } from './api/chat.js'
 import { useChatStore } from './stores/chatStore.js'
 
@@ -44,9 +45,9 @@ export function applyChannelChange(client, username, action, channel) {
   if (channels) {
     const existing = channels.find((item) => String(item.id) === id)
     if (action === 'create' && !existing) {
-      client.setQueryData(key, [...channels, channel])
+      client.setQueryData(key, [...channels, cleanChannel(channel)])
     } else if (action === 'rename' && existing && existing.name !== channel.name) {
-      client.setQueryData(key, channels.map((item) => item === existing ? channel : item))
+      client.setQueryData(key, channels.map((item) => item === existing ? cleanChannel(channel) : item))
     } else if (action === 'remove' && existing) {
       const remaining = channels.filter((item) => item !== existing)
       client.setQueryData(key, remaining)

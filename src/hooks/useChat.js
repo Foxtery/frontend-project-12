@@ -1,3 +1,4 @@
+import { cleanChannel } from '../profanity.js'
 import { useEffect } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { getChannels, getMessages } from '../api/chat.js'
@@ -19,7 +20,10 @@ export default function useChat(socket) {
 
   const channels = useQuery({
     queryKey: channelsKey(username),
-    queryFn: ({ signal }) => getChannels(token, signal),
+    queryFn: async ({ signal }) => {
+      const list = await getChannels(token, signal)
+      return list.map(cleanChannel)
+    },
     enabled,
   })
   const messages = useQuery({

@@ -1,3 +1,4 @@
+import { cleanText } from '../profanity.js'
 import useToast from './useToast.js'
 import { useIsMutating, useMutation, useQueryClient } from '@tanstack/react-query'
 import { sendMessage } from '../api/chat.js'
@@ -34,7 +35,7 @@ export default function useSendMessage(channelId, logout) {
     const chat = useChatStore.getState()
     chat.setSendError(channelId, null)
     try {
-      const message = await mutateAsync({ body, username, channelId })
+      const message = await mutateAsync({ body: cleanText(body), username, channelId })
       if (session !== useAuthStore.getState() || !hasChannel(queryClient, username, channelId)) return false
 
       addMessage(queryClient, username, message)

@@ -1,3 +1,4 @@
+import { cleanText } from '../profanity.js'
 import useToast from '../hooks/useToast.js'
 import { useTranslation } from 'react-i18next'
 import { useLayoutEffect, useRef } from 'react'
@@ -45,7 +46,7 @@ export default function ChannelDialog({ modal, channel, logout, onCreate }) {
     validate: {
       name: (value) => {
         if (removing) return null
-        const name = value.trim()
+        const name = cleanText(value.trim())
         const channels = client.getQueryData(channelsKey(username))
         const duplicate = channels.some((item) => item.id !== channelId && item.name === name)
         return checkLength(name) ?? (duplicate ? 'validation.unique' : null)
@@ -75,14 +76,15 @@ export default function ChannelDialog({ modal, channel, logout, onCreate }) {
   async function submit({ name }) {
     if (client.isMutating({ mutationKey })) return
     if (action !== 'create' && !channel?.removable) return
-    if (action === 'rename' && name.trim() === channel.name) {
+    const cleanName = cleanText(name.trim())
+    if (action === 'rename' && cleanName === channel.name) {
       closeModal()
       return
     }
 
     const session = useAuthStore.getState()
     try {
-      const result = await mutateAsync({ action, id: channelId, name: name.trim() })
+      const result = await mutateAsync({ action, id: channelId, name: cleanName })
       if (session !== useAuthStore.getState()) return
       if (!cancelled.current) notify(successMessages[action])
       applyChannelChange(client, username, action, result)
