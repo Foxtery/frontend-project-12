@@ -223,6 +223,10 @@ button:disabled {
   color: inherit;
 }
 
+.channel-name::before {
+  content: "# ";
+}
+
 .channel-name {
   flex: 1;
   min-width: 0;

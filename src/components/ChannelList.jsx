@@ -29,7 +29,7 @@ export default function ChannelList({ channels, activeId }) {
     <aside className="channels">
       <header>
         <h2>{t('channels.title')}</h2>
-        <button type="button" className="add-channel" aria-label={t('channels.create')} onClick={() => openModal('create')}>
+        <button type="button" className="add-channel" title={t('channels.create')} onClick={() => openModal('create')}>
           {t('channels.addIcon')}
         </button>
       </header>
@@ -44,10 +44,11 @@ export default function ChannelList({ channels, activeId }) {
             <button
               type="button"
               className="channel-name"
+              aria-label={t('channels.label', { name })}
               aria-pressed={id === activeId}
               onClick={() => setCurrentChannel(id)}
             >
-              {t('channels.label', { name })}
+              {name}
             </button>
             {removable === true && <ChannelMenu channelId={id} />}
           </li>
