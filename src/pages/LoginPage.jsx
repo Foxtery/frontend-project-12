@@ -31,7 +31,7 @@ export default function LoginPage() {
   })
 
   return (
-    <main>
+    <main className="card">
       <h1>Войти</h1>
       <form onSubmit={form.submitting ? (event) => event.preventDefault() : handleSubmit}>
         <label htmlFor="username">Ваш ник</label>
